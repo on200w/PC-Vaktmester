@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Http;
 using System.Net.WebSockets;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace PCRydder;
 
@@ -67,12 +68,12 @@ public static class SpeedTest
         return $"{new IPAddress(bytes)}/{keep * 8}";
     }
 
-    /// <summary>Navnet står som «TELENOR-NEXTEL - Telenor Norge AS», og bare den siste delen er til å lese.</summary>
+    /// <summary>Svaret er «TELENOR-NORGE-AS Telenor Norge AS» eller «CLOUDFLARENET - Cloudflare, Inc.». Koden foran fjernes.</summary>
     public static string? ParseProvider(string json)
     {
         using var doc = JsonDocument.Parse(json);
         var owners = doc.RootElement.GetProperty("data").GetProperty("asns");
-        return owners.GetArrayLength() > 0 && owners[0].GetProperty("holder").GetString() is { Length: > 0 } name ? name.Split(" - ", 2)[^1] : null;
+        return owners.GetArrayLength() > 0 && owners[0].GetProperty("holder").GetString() is { Length: > 0 } name ? Regex.Replace(name, @"^[A-Z0-9_-]+ (- )?", "") : null;
     }
 
     /// <summary>

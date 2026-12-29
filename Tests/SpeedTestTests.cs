@@ -29,7 +29,8 @@ public class SpeedTestTests
         Assert.Equal(expected, SpeedTest.Network(System.Net.IPAddress.Parse(address)));
 
     [Theory]
-    [InlineData("""{"data":{"asns":[{"asn":2119,"holder":"TELENOR-NEXTEL - Telenor Norge AS"}]}}""", "Telenor Norge AS")]
+    [InlineData("""{"data":{"asns":[{"asn":2119,"holder":"TELENOR-NORGE-AS Telenor Norge AS"}]}}""", "Telenor Norge AS")]
+    [InlineData("""{"data":{"asns":[{"asn":13335,"holder":"CLOUDFLARENET - Cloudflare, Inc."}]}}""", "Cloudflare, Inc.")]
     [InlineData("""{"data":{"asns":[{"asn":1,"holder":"EKSEMPEL"}]}}""", "EKSEMPEL")]
     [InlineData("""{"data":{"asns":[]}}""", null)]
     public void Leser_navnet_på_leverandøren(string json, string? expected) => Assert.Equal(expected, SpeedTest.ParseProvider(json));
