@@ -21,6 +21,7 @@
 | **Min PC** | Se prosessor, skjermkort, minne, hovedkort, disker og Windows-versjon, og kopiere alt når du trenger hjelp |
 | **Diagnose** | Ta en helsesjekk som finner problemer, forklarer dem og foreslår løsninger |
 | **Reparasjon** | Reparere systemfiler, sjekke disken og rette feil med Windows Update og nettverk, tømme utskriftskøen, starte lyd og Bluetooth på nytt, starte Utforsker på nytt og åpne nyttige Windows-verktøy |
+| **Fartstest** | Måle nedlasting, opplasting og svartid på internett |
 | **Oppdateringer** | Se hvilke programmer som har en ny versjon, og velg hvilke du vil oppdatere |
 | **Oppstart** | Slå av og på programmer som starter sammen med PC-en. Drivere, sikkerhetsprogrammer og Windows-deler ligger for seg selv, og du får en advarsel før de slås av |
 | **Fjern apper** | Fjerne forhåndsinstallerte apper du ikke bruker |
@@ -46,6 +47,8 @@ Helsesjekken bare leser, og endrer ingenting. Den ser på diskplass, diskhelse, 
 - Du kan lagre en rapport som tekst eller JSON, og velge å fjerne brukernavn, PC-navn og IP-adresser.
 
 Nettverkstesten kontakter ruteren din, `www.msftconnecttest.com` (som Windows selv bruker) og `1.1.1.1`. Ingen resultater sendes ut av PC-en. Når appen starter, kontakter den også `github.com` for å se etter ny versjon. Når du åpner Oppdateringer, henter Microsofts `winget` listen over nye programversjoner, og selve programmene lastes ned fra utgiverne.
+
+Fartstesten starter bare når du trykker på knappen og godtar det. Den bruker [M-Lab](https://www.measurementlab.net/), et åpent forskningsprosjekt. M-Lab lagrer og publiserer IP-adressen din og resultatet ([personvernerklæring](https://www.measurementlab.net/privacy/)). Appen sender ellers bare sitt eget navn, og lagrer ikke resultatet på PC-en. Testen kan bruke mye data, rundt 2,5 GB på en linje med 1000 Mbit/s.
 
 <details>
 <summary><b>Flere skjermbilder</b></summary>
@@ -176,6 +179,7 @@ Appen er skrevet i C# med WPF og bruker ingen eksterne pakker. Testene bruker xU
 | `Cleaner.cs` | Hva som kan ryddes, og selve slettingen |
 | `Startup.cs` | Oppstartsprogrammer |
 | `MyPc.cs` | Hva PC-en består av |
+| `SpeedTest.cs` | Måling av internettfarten mot M-Lab |
 | `Updater.cs` | Ser etter nye versjoner og bytter ut programfilen |
 | `SystemInfo.cs` | Minne, disker og prosesser |
 | `Pages/` | Sidene i appen |

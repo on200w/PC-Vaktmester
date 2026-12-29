@@ -1,0 +1,59 @@
+<UserControl x:Class="PCRydder.Pages.SpeedPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <Style x:Key="Value" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="24"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Margin" Value="0,4"/>
+            <Setter Property="Text" Value="–"/>
+        </Style>
+    </UserControl.Resources>
+    <DockPanel>
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,14,14">
+            <Button x:Name="StartButton" DockPanel.Dock="Right" Content="Start test" MinWidth="110" Style="{DynamicResource AccentButtonStyle}" VerticalAlignment="Center" Click="StartClick"/>
+            <StackPanel Margin="0,0,12,0">
+                <TextBlock Text="Fartstest" Style="{StaticResource Title}" Margin="0,0,0,4"/>
+                <TextBlock x:Name="Status" Text="Måler hvor raskt internett er på denne PC-en. Tar omtrent 20 sekunder." Style="{StaticResource Muted}" AutomationProperties.LiveSetting="Polite"/>
+            </StackPanel>
+        </DockPanel>
+        <ProgressBar x:Name="Busy" DockPanel.Dock="Top" IsIndeterminate="True" Visibility="Hidden" Margin="0,0,14,6"/>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+            <StackPanel Margin="0,0,14,0">
+                <UniformGrid Columns="3" Margin="0,0,-8,0">
+                    <Border Style="{StaticResource Card}" Margin="0,0,8,0">
+                        <StackPanel>
+                            <TextBlock Text="Nedlasting" Style="{StaticResource Muted}"/>
+                            <TextBlock x:Name="DownloadValue" Style="{StaticResource Value}"/>
+                            <TextBlock Text="Strømming, nettsider og spill du laster ned" Style="{StaticResource Muted}"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}" Margin="0,0,8,0">
+                        <StackPanel>
+                            <TextBlock Text="Opplasting" Style="{StaticResource Muted}"/>
+                            <TextBlock x:Name="UploadValue" Style="{StaticResource Value}"/>
+                            <TextBlock Text="Videomøter, og filer og bilder du sender" Style="{StaticResource Muted}"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}" Margin="0,0,8,0">
+                        <StackPanel>
+                            <TextBlock Text="Svartid (ping)" Style="{StaticResource Muted}"/>
+                            <TextBlock x:Name="PingValue" Style="{StaticResource Value}"/>
+                            <TextBlock Text="Lavere er bedre, særlig i spill på nett" Style="{StaticResource Muted}"/>
+                        </StackPanel>
+                    </Border>
+                </UniformGrid>
+
+                <TextBlock Text="Slik får du et riktig resultat" Style="{StaticResource Heading}"/>
+                <TextBlock Style="{StaticResource Muted}" Margin="2,0,0,0"
+                           Text="Stopp nedlastinger og strømming først, og bruk nettverkskabel hvis du kan. Wi-Fi og VPN gir ofte lavere tall enn linjen klarer. Testen bruker én tilkobling, så på svært raske linjer kan den vise mindre enn du betaler for."/>
+
+                <TextBlock Text="Personvern" Style="{StaticResource Heading}"/>
+                <TextBlock Style="{StaticResource Muted}" Margin="2,0,0,0">
+                    Testen kjøres mot M-Lab, et åpent forskningsprosjekt. De lagrer og publiserer IP-adressen din og resultatet, slik at alle kan se dem. Appen sender ikke navn eller annet om PC-en.
+                    <Hyperlink Click="PrivacyClick">Les M-Labs personvernerklæring</Hyperlink>
+                </TextBlock>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>
