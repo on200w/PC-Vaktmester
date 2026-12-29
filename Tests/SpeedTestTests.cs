@@ -21,4 +21,24 @@ public class SpeedTestTests
 
     [Fact]
     public void Regner_om_til_megabit() => Assert.Equal(100, SpeedTest.Mbps(125_000_000, 10_000_000));
+
+    [Theory]
+    [InlineData("203.0.113.77", "203.0.113.0/24")]
+    [InlineData("2001:db8:12:3456::1", "2001:db8:12::/48")]
+    public void Sender_bare_nettet_til_oppslag(string address, string expected) =>
+        Assert.Equal(expected, SpeedTest.Network(System.Net.IPAddress.Parse(address)));
+
+    [Theory]
+    [InlineData("""{"data":{"asns":[{"asn":2119,"holder":"TELENOR-NORGE-AS Telenor Norge AS"}]}}""", "Telenor Norge AS")]
+    [InlineData("""{"data":{"asns":[{"asn":13335,"holder":"CLOUDFLARENET - Cloudflare, Inc."}]}}""", "Cloudflare, Inc.")]
+    [InlineData("""{"data":{"asns":[{"asn":1,"holder":"EKSEMPEL"}]}}""", "EKSEMPEL")]
+    [InlineData("""{"data":{"asns":[]}}""", null)]
+    public void Leser_navnet_på_leverandøren(string json, string? expected) => Assert.Equal(expected, SpeedTest.ParseProvider(json));
+
+    [Theory]
+    [InlineData(190, 190, 6.0, new[] { 5, 5, 5, 5 })]
+    [InlineData(100, 2, 80.0, new[] { 4, 3, 5, 3 })]
+    [InlineData(0.5, 0.2, null, new[] { 1, 1, 1, 1 })]
+    public void Karakterer_følger_fart_og_svartid(double down, double up, double? ping, int[] expected) =>
+        Assert.Equal(expected, SpeedTest.Rate(new(down, up, ping, null, null, "", null, null)).Select(r => r.Score));
 }

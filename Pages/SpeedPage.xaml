@@ -39,10 +39,51 @@
                         <StackPanel>
                             <TextBlock Text="Svartid (ping)" Style="{StaticResource Muted}"/>
                             <TextBlock x:Name="PingValue" Style="{StaticResource Value}"/>
-                            <TextBlock Text="Lavere er bedre, særlig i spill på nett" Style="{StaticResource Muted}"/>
+                            <TextBlock x:Name="LoadedPing" Text="Lavere er bedre, særlig i spill på nett" Style="{StaticResource Muted}"/>
                         </StackPanel>
                     </Border>
                 </UniformGrid>
+
+                <StackPanel x:Name="Details" Visibility="Collapsed">
+                    <TextBlock Text="Linjen passer til" Style="{StaticResource Heading}"/>
+                    <ItemsControl x:Name="Ratings" Margin="0,0,-8,0" Focusable="False">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><UniformGrid Columns="4"/></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource Card}" Margin="0,0,8,0">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Icon}" FontFamily="{StaticResource Icons}" FontSize="24" HorizontalAlignment="Center" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"/>
+                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,6,0,2"/>
+                                        <TextBlock Text="{Binding Dots}" HorizontalAlignment="Center" ToolTip="{Binding Text}" AutomationProperties.Name="{Binding Text}"/>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="Tilkobling" Style="{StaticResource Heading}"/>
+                    <UniformGrid Columns="2" Margin="0,0,-8,0">
+                        <Border Style="{StaticResource Card}" Margin="0,0,8,0">
+                            <DockPanel>
+                                <ContentControl DockPanel.Dock="Left" Style="{StaticResource Chip}" Content="&#xE839;"/>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="Målt mot M-Lab" FontWeight="SemiBold"/>
+                                    <TextBlock x:Name="ServerText" Style="{StaticResource Muted}"/>
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+                        <Border Style="{StaticResource Card}" Margin="0,0,8,0">
+                            <DockPanel>
+                                <ContentControl DockPanel.Dock="Left" Style="{StaticResource Chip}" Content="&#xE77B;"/>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock x:Name="ProviderText" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                    <TextBlock x:Name="AddressText" Style="{StaticResource Muted}"/>
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+                    </UniformGrid>
+                </StackPanel>
 
                 <TextBlock Text="Slik får du et riktig resultat" Style="{StaticResource Heading}"/>
                 <TextBlock Style="{StaticResource Muted}" Margin="2,0,0,0"
@@ -50,7 +91,7 @@
 
                 <TextBlock Text="Personvern" Style="{StaticResource Heading}"/>
                 <TextBlock Style="{StaticResource Muted}" Margin="2,0,0,0">
-                    Testen kjøres mot M-Lab, et åpent forskningsprosjekt. De lagrer og publiserer IP-adressen din og resultatet, slik at alle kan se dem. Appen sender ikke navn eller annet om PC-en.
+                    Testen kjøres mot M-Lab, et åpent forskningsprosjekt. De lagrer og publiserer IP-adressen din og resultatet, slik at alle kan se dem. For å vise leverandøren din spør appen RIPE, som deler ut IP-adresser i Europa, hvem som eier nettet du bruker. Appen sender ikke navn eller annet om PC-en.
                     <Hyperlink Click="PrivacyClick">Les M-Labs personvernerklæring</Hyperlink>
                 </TextBlock>
             </StackPanel>
