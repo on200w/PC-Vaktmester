@@ -11,7 +11,7 @@ using PCRydder.Pages;
 
 namespace PCRydder;
 
-public enum PageId { Overview, MyPc, Diagnose, Repair, Programs, Startup, Apps, Clean, Performance, Privacy, Customize, Backup }
+public enum PageId { Overview, MyPc, Diagnose, Repair, SpeedTest, Programs, Startup, Apps, Clean, Performance, Privacy, Customize, Backup }
 
 public record NavEntry(string Group, PageId Id, string Icon, string Title, Func<UserControl> Create);
 
@@ -41,6 +41,7 @@ public partial class MainWindow : Window
             new("", PageId.MyPc, "\uE977", "Min PC", () => new MyPcPage()),
             new(Fix, PageId.Diagnose, "\uE9D9", "Diagnose", () => new DiagnosePage(this)),
             new(Fix, PageId.Repair, "\uE90F", "Reparasjon", () => new RepairPage(this)),
+            new(Fix, PageId.SpeedTest, "\uE774", "Fartstest", () => new SpeedPage(this)),
             new(Software, PageId.Programs, "\uE896", "Oppdateringer", () => new ProgramsPage(this)),
             new(Software, PageId.Startup, "\uE7E8", "Oppstart", () => new StartupPage(this)),
             new(Software, PageId.Apps, "\uE74D", "Fjern apper", () => new AppsPage(this)),
