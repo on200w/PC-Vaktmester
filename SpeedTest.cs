@@ -6,8 +6,15 @@ using System.Text.Json;
 
 namespace PCRydder;
 
-/// <summary>Hastigheter i Mbit/s og svartid i millisekunder. Ping er null hvis serveren ikke oppga den.</summary>
-public record SpeedResult(double Download, double Upload, double? Ping, string Place);
+/// <summary>Hastigheter i Mbit/s og svartider i millisekunder. Ping er uten belastning. Det som er null, er ukjent.</summary>
+public record SpeedResult(double Download, double Upload, double? Ping, double? DownloadPing, double? UploadPing, string Place, IPAddress? Address, string? Provider);
+
+/// <summary>Hvor godt linjen passer til noe, fra 1 til 5.</summary>
+public record Suitability(string Icon, string Name, int Score)
+{
+    public string Dots => new string('●', Score) + new string('○', 5 - Score);
+    public string Text => $"{Score} av 5";
+}
 
 /// <summary>Måler internettfarten mot nærmeste server hos M-Lab. Protokollen heter ndt7: https://github.com/m-lab/ndt-server/blob/main/spec/ndt7-protocol.md</summary>
 public static class SpeedTest
@@ -18,8 +25,11 @@ public static class SpeedTest
     static readonly HttpClient Http = Updater.CreateClient(new HttpClientHandler());
 
     /// <summary>Det serveren forteller underveis. Tidene er i mikrosekunder.</summary>
-    record Measurement(TcpInfo? TCPInfo);
-    record TcpInfo(long? BytesReceived, long? ElapsedTime, long? MinRTT);
+    record Measurement(TcpInfo? TCPInfo, Connection? ConnectionInfo);
+    record TcpInfo(long? BytesReceived, long? ElapsedTime, long? MinRTT, long? RTT);
+    /// <summary>Client er adressen og porten til denne PC-en, sett fra serveren.</summary>
+    record Connection(string? Client);
+    record Measured(double Mbps, double? Ping, double? LoadedPing, IPAddress? Address);
 
     public static async Task<SpeedResult> RunAsync(IProgress<(string Phase, double Mbps)> progress, CancellationToken cancel)
     {
@@ -33,9 +43,55 @@ public static class SpeedTest
 
     public static async Task<SpeedResult> RunAsync(string download, string upload, string place, IProgress<(string Phase, double Mbps)> progress, CancellationToken cancel)
     {
-        var (down, ping) = await MeasureAsync(download, false, new Relay(v => progress.Report(("Måler nedlasting", v))), cancel);
-        var (up, _) = await MeasureAsync(upload, true, new Relay(v => progress.Report(("Måler opplasting", v))), cancel);
-        return new(down, up, ping, place);
+        var down = await MeasureAsync(download, false, new Relay(v => progress.Report(("Måler nedlasting", v))), cancel);
+        var up = await MeasureAsync(upload, true, new Relay(v => progress.Report(("Måler opplasting", v))), cancel);
+        var provider = down.Address is { } address ? await FindProviderAsync(address, cancel) : null;
+        return new(down.Mbps, up.Mbps, down.Ping, down.LoadedPing, up.LoadedPing, place, down.Address, provider);
+    }
+
+    /// <summary>Hvem som eier IP-adressen, ifølge RIPE. Går det ikke, er leverandøren bare ukjent.</summary>
+    static async Task<string?> FindProviderAsync(IPAddress address, CancellationToken cancel)
+    {
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+        limit.CancelAfter(TimeSpan.FromSeconds(8));
+        try { return ParseProvider(await Http.GetStringAsync($"https://stat.ripe.net/data/prefix-overview/data.json?sourceapp=pc-vaktmester&resource={Network(address)}", limit.Token)); }
+        catch (Exception e) when (!cancel.IsCancellationRequested && e is HttpRequestException or OperationCanceledException or JsonException or KeyNotFoundException or InvalidOperationException) { return null; }
+    }
+
+    /// <summary>RIPE slår opp nett, ikke enkeltadresser. Da slipper vi også å sende hele adressen.</summary>
+    public static string Network(IPAddress address)
+    {
+        var bytes = address.GetAddressBytes();
+        var keep = bytes.Length == 4 ? 3 : 6;
+        Array.Clear(bytes, keep, bytes.Length - keep);
+        return $"{new IPAddress(bytes)}/{keep * 8}";
+    }
+
+    /// <summary>Navnet står som «TELENOR-NEXTEL - Telenor Norge AS», og bare den siste delen er til å lese.</summary>
+    public static string? ParseProvider(string json)
+    {
+        using var doc = JsonDocument.Parse(json);
+        var owners = doc.RootElement.GetProperty("data").GetProperty("asns");
+        return owners.GetArrayLength() > 0 && owners[0].GetProperty("holder").GetString() is { Length: > 0 } name ? name.Split(" - ", 2)[^1] : null;
+    }
+
+    /// <summary>
+    /// Hastighetene bygger på anbefalingene fra amerikanske FCC, for eksempel 25 Mbit/s for 4K og 6 for videomøter i HD: https://www.fcc.gov/node/23725
+    /// Grensene for svartid er våre egne. Ukjent svartid trekker ikke ned.
+    /// </summary>
+    public static Suitability[] Rate(SpeedResult r)
+    {
+        return
+        [
+            new("\uE774", "Nettsider", Math.Min(Speed(r.Download, 25, 10, 5, 1), Ping(50, 100, 200, 400))),
+            new("\uE7FC", "Spill på nett", Math.Min(Speed(r.Download, 25, 10, 4, 3), Ping(30, 60, 100, 150))),
+            new("\uE714", "Strømming", Speed(r.Download, 25, 8, 5, 3)),
+            new("\uE8AA", "Videomøter", Math.Min(Speed(Math.Min(r.Download, r.Upload), 6, 3, 1.5, 1), Ping(50, 100, 200, 400))),
+        ];
+
+        // Grensene står fra best til dårligst: den første gir 5, den siste 2
+        static int Speed(double mbps, params double[] limits) => 1 + limits.Count(l => mbps >= l);
+        int Ping(params double[] limits) => r.Ping is { } ms ? 1 + limits.Count(l => ms <= l) : 5;
     }
 
     /// <summary>Progress ville sendt hver verdi videre en gang til på en annen tråd, og da kan rekkefølgen bli feil.</summary>
@@ -58,7 +114,7 @@ public static class SpeedTest
     public static double Mbps(long bytes, double microseconds) => microseconds > 0 ? bytes * 8 / microseconds : 0;
 
     /// <summary>Nedlasting telles her. Opplasting telles av serveren, for bare den vet hva som har kommet fram.</summary>
-    static async Task<(double Mbps, double? Ping)> MeasureAsync(string url, bool upload, IProgress<double> progress, CancellationToken cancel)
+    static async Task<Measured> MeasureAsync(string url, bool upload, IProgress<double> progress, CancellationToken cancel)
     {
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancel);
         limit.CancelAfter(Connect);
@@ -73,6 +129,8 @@ public static class SpeedTest
         var buffer = new byte[1 << 18];
         using var text = new MemoryStream();
         TcpInfo? tcp = null;
+        IPAddress? address = null;
+        var pings = new List<long>();
         long received = 0;
         var shown = TimeSpan.Zero;
         var closed = false;
@@ -88,7 +146,10 @@ public static class SpeedTest
                     text.Write(buffer, 0, part.Count);
                     if (part.EndOfMessage)
                     {
-                        tcp = JsonSerializer.Deserialize<Measurement>(text.ToArray())?.TCPInfo ?? tcp;
+                        var message = JsonSerializer.Deserialize<Measurement>(text.ToArray());
+                        tcp = message?.TCPInfo ?? tcp;
+                        if (message?.TCPInfo?.RTT is > 0 and var rtt) pings.Add(rtt);
+                        if (IPEndPoint.TryParse(message?.ConnectionInfo?.Client ?? "", out var client)) address = client.Address.IsIPv4MappedToIPv6 ? client.Address.MapToIPv4() : client.Address;
                         text.SetLength(0);
                     }
                 }
@@ -104,7 +165,8 @@ public static class SpeedTest
         cancel.ThrowIfCancellationRequested();
         var speed = Speed();
         if (speed <= 0 || !closed && clock.Elapsed < Shortest) throw new IOException("Forbindelsen ble brutt under målingen. Prøv igjen.");
-        return (speed, tcp?.MinRTT / 1000.0);
+        pings.Sort();
+        return new(speed, tcp?.MinRTT / 1000.0, pings.Count > 0 ? pings[pings.Count / 2] / 1000.0 : null, address);
 
         double Speed() => upload ? Mbps(tcp?.BytesReceived ?? 0, tcp?.ElapsedTime ?? 0) : Mbps(received, clock.Elapsed.TotalMicroseconds);
     }

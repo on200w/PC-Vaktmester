@@ -2,6 +2,9 @@
 
 Appen viser punktene her før brukeren oppdaterer. Skriv kort, og legg nyeste versjon øverst.
 
+## 3.16.0
+- Fartstesten viser nå svartid under belastning, hva linjen passer til, leverandøren din og IP-adressen.
+
 ## 3.15.0
 - Ny side: Fartstest måler nedlasting, opplasting og svartid på internett. Appen spør før testen starter, fordi måletjenesten M-Lab publiserer IP-adressen din og resultatet.
 
